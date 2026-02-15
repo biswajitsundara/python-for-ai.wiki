@@ -2,17 +2,17 @@
 * Download the installer from the [official website](https://www.python.org/downloads/).
 * Ensure you check the box "Add Python to PATH" during installation.
 * Verify your PATH variable:
-```console
+```python
 echo $PATH
 ```
 
 ## 2. Verify Installation
 * Check the installed version
-```console
+```python
 python --version
 ```
 * Test the interactive shell
-```console
+```python
 python
 >>> quit() // to quit
 ```
@@ -39,6 +39,28 @@ python hello.py
 
 ## 5. Setup Virtual Environment
 * Environments prevent version conflicts between different projects.
-* Press Cmd+Shift+P (Mac) or Ctrl+Shift+P (Windows) and search for Python: Create Environment.
-* Select .venv and choose your preferred Python version.
-* A .venv folder will be generated within your project directory.
+* Press `Cmd+Shift+P (Mac)` or `Ctrl+Shift+P (Windows)` and search for `Python: Create Environment`
+* Select `.venv` and choose your preferred Python version.
+* A `.venv` folder will be generated within your project directory.
+
+## 6. PIP
+* `pip` is the standard package manager for Python
+* Allows to install and manage additional libraries
+* Connects directly to the `Python Package Index (PyPI)`, a massive repository containing open-source Python packages.
+* pip automatically handles dependencies; when you install a package, it checks for and installs any other packages required for it to run.
+* We can use requirements.txt file also `pip install -r requirements.txt`
+* It is best practice to use pip within a virtual environment to ensure package versions do not conflict with other projects on your system.
+* Example
+```console
+pip install requests
+```
+* Go to .venv -> lib -> site-packages 
+* We will see `requests` is available there
+
+## 7. Simple script (using installed package)
+* We need to import the package after installing.
+```python
+import requests
+response = requests.get('https://api.github.com/')
+print(response.status_code)
+```
