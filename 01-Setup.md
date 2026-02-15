@@ -43,24 +43,39 @@ python hello.py
 * Select `.venv` and choose your preferred Python version.
 * A `.venv` folder will be generated within your project directory.
 
-## 6. PIP
+## 6. Python Installer Package (pip)
 * `pip` is the standard package manager for Python
 * Allows to install and manage additional libraries
 * Connects directly to the `Python Package Index (PyPI)`, a massive repository containing open-source Python packages.
 * pip automatically handles dependencies; when you install a package, it checks for and installs any other packages required for it to run.
 * We can use requirements.txt file also `pip install -r requirements.txt`
-* It is best practice to use pip within a virtual environment to ensure package versions do not conflict with other projects on your system.
-* Example
-```console
+
+
+## 7. Working with pip
+* The best practice is to use pip within a virtual environment to prevent package version conflicts between projects.
+* The command to install is `pip install <package name>`
+```python
 pip install requests
 ```
 * Go to .venv -> lib -> site-packages 
 * We will see `requests` is available there
+* To list down the installed packages
+```python
+pip list
+```
 
-## 7. Simple script (using installed package)
+## 8. Simple script (using installed package)
 * We need to import the package after installing.
 ```python
 import requests
 response = requests.get('https://api.github.com/')
 print(response.status_code)
 ```
+
+## 9. Interactive Python
+* Install the package `pip install ipykernel`
+* Go to vscode settings
+* Search for `execute selection`
+* tick mark the `Jupyter > inteactive` window when pressing `shift+enter`
+* Then select a line in the file, press shift+enter
+* It will open another window and display the results.
