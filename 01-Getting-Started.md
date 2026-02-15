@@ -27,11 +27,11 @@ python
 ## 4. Run your First Script
 * Create a folder named `python-for-ai` and open it in VS Code.
 * Create a file named hello.py:
-```console
+```python
 print('Hello Bengaluru')
 ```
 * Click the Run button (top right) or execute via terminal
-```console
+```python
 python hello.py
 //use python3 if python doesn't work
 ```
@@ -79,3 +79,16 @@ print(response.status_code)
 * tick mark the `Jupyter > inteactive` window when pressing `shift+enter`
 * Then select a line in the file, press shift+enter
 * It will open another window and display the results.
+
+
+## 10. Python indentation rule
+* Indentation is part of the syntax in Python (not for readability)
+* We need to use consistent indentation within a block
+* Though we can use any number of spaces, python standard (PEP8) strictly recommends 4 spaces
+* Do not use `Tabs` prefer to use only spaces to avoid errors
+* Indentation is required for the statements ending in a colon (:) these are blocks
+```python
+if True:
+    print("This is indented") # Correct
+print("This is not")
+```
