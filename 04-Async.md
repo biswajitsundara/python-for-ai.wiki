@@ -495,3 +495,69 @@ Running 5 tasks of each gives:
 - A lock trades speed for correctness. Keep the code inside it as short as possible.
 - Use a lock only when a shared resource can be changed across an `await`. Code between two `await` points can't be interrupted, so a plain `shared_resource += 1` with no `await` inside is already safe in asyncio.
 - Unlike `threading.Lock`, `asyncio.Lock` is not thread-safe and must be used from a single event loop.
+
+<br><br>
+## 8. Semaphore
+
+A **semaphore** limits how many coroutines can use a resource at the same time. Where a lock allows only one, a semaphore allows up to N.
+
+- `asyncio.Semaphore(3)` allows at most 3 coroutines inside the `async with` block at once.
+- Other coroutines wait until one of the 3 finishes and releases its slot.
+- Common uses: limiting concurrent API or LLM calls, database connections and file or network access, so you don't overload a service or hit rate limits.
+
+```python
+import asyncio
+import time
+
+
+async def access_resource(semaphore, resource_id):
+    async with semaphore:  # Waits here if all 3 slots are taken
+        print(f"Task {resource_id} is accessing the shared resource.")
+        await asyncio.sleep(2)  # Simulate some work
+        print(f"Task {resource_id} has finished accessing the shared resource.")
+
+
+async def main():
+    start = time.perf_counter()
+
+    semaphore = asyncio.Semaphore(3)  # Limit to 3 concurrent accesses
+    tasks = [access_resource(semaphore, i) for i in range(1, 6)]
+    await asyncio.gather(*tasks)
+
+    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+
+asyncio.run(main())
+```
+
+#### Output (typical)
+
+```text
+Task 1 is accessing the shared resource.
+Task 2 is accessing the shared resource.
+Task 3 is accessing the shared resource.
+Task 1 has finished accessing the shared resource.
+Task 2 has finished accessing the shared resource.
+Task 3 has finished accessing the shared resource.
+Task 4 is accessing the shared resource.
+Task 5 is accessing the shared resource.
+Task 4 has finished accessing the shared resource.
+Task 5 has finished accessing the shared resource.
+Total time: 4.00s
+```
+
+#### Explanation
+
+- Tasks 1 to 3 start immediately. Tasks 4 and 5 wait because all 3 slots are in use.
+- After 2 seconds, slots free up and tasks 4 and 5 run.
+- Total time is about 4 seconds, between fully sequential (10s) and fully concurrent (2s).
+- The exact order of lines at the same moment can vary slightly.
+
+#### Key takeaway
+
+| Tool | Allows at the same time | Typical use |
+|---|---|---|
+| `Lock` | 1 coroutine | Protect shared data from being changed by two coroutines |
+| `Semaphore(n)` | Up to `n` coroutines | Limit concurrency, e.g. rate-limit API or LLM calls |
+
+> Note: `Semaphore(1)` behaves like a lock. Use `asyncio.BoundedSemaphore` if you want an error when a semaphore is released more times than it was acquired.
