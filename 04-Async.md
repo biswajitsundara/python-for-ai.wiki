@@ -561,3 +561,117 @@ Total time: 4.00s
 | `Semaphore(n)` | Up to `n` coroutines | Limit concurrency, e.g. rate-limit API or LLM calls |
 
 > Note: `Semaphore(1)` behaves like a lock. Use `asyncio.BoundedSemaphore` if you want an error when a semaphore is released more times than it was acquired.
+
+
+<br><br>
+## 9. Event
+
+An **event** lets one coroutine signal others that something has happened. Coroutines wait for the signal without polling or blocking the event loop.
+
+An `asyncio.Event` holds an internal flag that starts as `False`:
+
+| Method | What it does |
+|---|---|
+| `await event.wait()` | Pauses until the flag is `True`. Returns immediately if it is already `True` |
+| `event.set()` | Sets the flag to `True` and wakes **all** waiting coroutines |
+| `event.clear()` | Resets the flag to `False`, so the event can be reused |
+| `event.is_set()` | Returns `True` if the flag is set (does not wait) |
+
+```python
+import asyncio
+
+# 1. Initialize the Event (flag is False)
+ready_event = asyncio.Event()
+
+
+async def database_setup():
+    print("Database: Starting migrations...")
+    await asyncio.sleep(2)  # Simulate network/disk I/O setup
+    print("Database: Migrations complete!")
+
+    # 2. Trigger the Event (flag becomes True, all waiters wake up)
+    ready_event.set()
+
+
+async def background_worker(worker_id):
+    print(f"Worker {worker_id}: Booted. Waiting for database...")
+
+    # 3. Pause here until ready_event.set() is called
+    await ready_event.wait()
+
+    print(f"Worker {worker_id}: Database ready! Fetching background jobs...")
+
+
+async def main():
+    # Schedule workers and setup to run concurrently
+    await asyncio.gather(
+        background_worker(1),
+        background_worker(2),
+        database_setup(),
+    )
+
+
+asyncio.run(main())
+```
+
+### Output
+
+```text
+Worker 1: Booted. Waiting for database...
+Worker 2: Booted. Waiting for database...
+Database: Starting migrations...
+Database: Migrations complete!
+Worker 1: Database ready! Fetching background jobs...
+Worker 2: Database ready! Fetching background jobs...
+```
+
+### Explanation
+
+1. The workers start first. They print their message, then pause at `await ready_event.wait()`.
+2. `database_setup` runs migrations for 2 seconds while the workers wait without using the CPU.
+3. `ready_event.set()` flips the flag, and **both** workers wake up and continue.
+4. The order in `gather` doesn't matter. Even if `database_setup()` were listed first, the workers would still wait correctly.
+
+### Useful detail: the event stays set
+
+Once the flag is `True`, any later call to `wait()` returns immediately, so a worker that starts after the database is ready doesn't wait at all.
+
+```python
+async def late_worker():
+    await asyncio.sleep(5)       # Starts after the event was already set
+    await ready_event.wait()     # Returns instantly
+    print("Late worker: no waiting needed")
+```
+
+Use `ready_event.clear()` if you need to reuse the event for another round of signalling.
+
+### Another common use: a shutdown signal
+
+```python
+stop_event = asyncio.Event()
+
+
+async def worker():
+    while not stop_event.is_set():
+        print("Working...")
+        await asyncio.sleep(1)
+    print("Worker: stopping cleanly")
+
+
+async def main():
+    task = asyncio.create_task(worker())
+    await asyncio.sleep(3)
+    stop_event.set()             # Ask the worker to stop
+    await task
+
+
+asyncio.run(main())
+```
+
+This pattern is used for graceful shutdown in servers and AI agent loops, where a "cancel" or "human approved" signal tells running tasks what to do.
+
+> Note: an `Event` carries no data. If you need to pass values between coroutines, use `asyncio.Queue`.
+
+<br><br>
+## 10. Reference
+- https://www.youtube.com/watch?v=Qb9s3UiMSTA&t=128s
