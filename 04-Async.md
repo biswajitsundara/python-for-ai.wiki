@@ -314,3 +314,89 @@ Total time: 2.00s
 
 
 > Note: by default, if one coroutine raises an exception, `gather` raises it immediately, but the other coroutines are **not cancelled** and keep running in the background. Use `return_exceptions=True` to collect errors as results, or `asyncio.TaskGroup` (Python 3.11+) for safer cancellation.
+
+
+<br><br>
+## 6. Task Group
+
+`asyncio.TaskGroup` (Python 3.11+) is the recommended way to run several coroutines concurrently.
+
+- Tasks are created with `tg.create_task()` inside an `async with` block, and start running immediately.
+- The block waits until **all** tasks have finished before the code after it runs.
+- If any task raises an exception, the remaining tasks are **cancelled automatically**, and the errors are raised together as an `ExceptionGroup`.
+- No task can outlive the block, which is called **structured concurrency**.
+
+```python
+import asyncio
+import time
+
+
+# Coroutine that simulates a time-consuming task
+async def fetch_data(id, delay):
+    print(f"Fetching data for ID: {id}")
+    await asyncio.sleep(delay)  # Simulate a network request with a delay
+    return {"id": id, "data": f"data from coroutine {id}"}
+
+
+async def main():
+    start = time.perf_counter()
+    tasks = []
+
+    async with asyncio.TaskGroup() as tg:
+        for i, delay in enumerate([2, 2, 2], start=1):
+            task = tg.create_task(fetch_data(i, delay))  # Starts running immediately
+            tasks.append(task)
+    # The block exits only after every task has finished
+
+    results = [task.result() for task in tasks]
+
+    for result in results:
+        print(result)
+
+    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+
+asyncio.run(main())
+```
+
+#### Output
+
+```text
+Fetching data for ID: 1
+Fetching data for ID: 2
+Fetching data for ID: 3
+{'id': 1, 'data': 'data from coroutine 1'}
+{'id': 2, 'data': 'data from coroutine 2'}
+{'id': 3, 'data': 'data from coroutine 3'}
+Total time: 2.00s
+```
+
+#### Handling failures
+
+```python
+async def fail(delay):
+    await asyncio.sleep(delay)
+    raise ValueError("Something went wrong")
+
+
+async def main():
+    try:
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(fetch_data(1, 5))  # Cancelled when the other task fails
+            tg.create_task(fail(1))
+    except* ValueError as eg:                 # Note: except*, not except
+        print(f"Caught: {eg.exceptions}")
+```
+
+- After 1 second `fail` raises, so `fetch_data(1, 5)` is cancelled instead of running its full 5 seconds.
+- Errors from a `TaskGroup` arrive as an `ExceptionGroup`, so use `except*` to handle them.
+
+#### Key takeaway
+
+| | `gather` | `TaskGroup` |
+|---|---|---|
+| Python version | 3.4+ | 3.11+ |
+| When one task fails | Raises, but other tasks keep running | Cancels the other tasks |
+| Error type | The first exception | `ExceptionGroup` (use `except*`) |
+| Tasks outliving the call | Possible | Not possible |
+| Best for | Simple, quick fan-out | Reliable, production code |
