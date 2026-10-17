@@ -400,3 +400,98 @@ async def main():
 | Error type | The first exception | `ExceptionGroup` (use `except*`) |
 | Tasks outliving the call | Possible | Not possible |
 | Best for | Simple, quick fan-out | Reliable, production code |
+
+<br><br>
+## 7. Lock
+
+A **lock** makes sure only one coroutine at a time can use a shared resource, such as a file, a database record or a shared variable.
+
+- While one coroutine holds the lock and works on the resource, the others wait.
+- When it releases the lock, the next waiting coroutine acquires it and continues (waiting coroutines are served in order).
+- Use `async with lock:` so the lock is always released, even if an error occurs.
+
+```python
+import asyncio
+
+shared_resource = 0
+
+# asyncio lock
+lock = asyncio.Lock()
+
+
+async def modify_shared_resource(id, delay):
+    global shared_resource
+    print(f"Task {id} is waiting to acquire the lock...")
+    async with lock:  # Only one task can be inside this block at a time
+        print(f"Task {id} has acquired the lock.")
+        await asyncio.sleep(delay)  # Simulate some work
+        shared_resource += 1
+        print(f"Task {id} has modified the shared resource to {shared_resource}.")
+    print(f"Task {id} has released the lock.")
+
+
+async def main():
+    await asyncio.gather(*(modify_shared_resource(i, 1) for i in range(1, 6)))
+    print(f"Final value: {shared_resource}")
+
+
+asyncio.run(main())
+```
+
+#### Output (shortened)
+
+```text
+Task 1 is waiting to acquire the lock...
+Task 1 has acquired the lock.
+Task 2 is waiting to acquire the lock...
+Task 3 is waiting to acquire the lock...
+Task 4 is waiting to acquire the lock...
+Task 5 is waiting to acquire the lock...
+Task 1 has modified the shared resource to 1.
+Task 1 has released the lock.
+Task 2 has acquired the lock.
+Task 2 has modified the shared resource to 2.
+Task 2 has released the lock.
+...
+Task 5 has released the lock.
+Final value: 5
+```
+
+- Tasks 2 to 5 queue up while task 1 holds the lock, then run one at a time.
+- The total time is about 5 seconds, because the work inside the lock is serialized.
+
+#### Why the lock matters
+
+A race condition can happen whenever a coroutine reads a value, **awaits**, and then writes it back, because other coroutines run during the `await`.
+
+```python
+counter = 0
+
+
+async def unsafe(id):
+    global counter
+    current = counter            # Read
+    await asyncio.sleep(1)       # Other tasks run here and read the same value
+    counter = current + 1        # Write back a stale value
+
+
+async def safe(id):
+    global counter
+    async with lock:             # Read, wait and write happen as one unit
+        current = counter
+        await asyncio.sleep(1)
+        counter = current + 1
+```
+
+Running 5 tasks of each gives:
+
+| Version | Final `counter` | Time |
+|---|---|---|
+| `unsafe` | 1 (updates lost) | ~1s |
+| `safe` | 5 (correct) | ~5s |
+
+#### Key takeaway
+
+- A lock trades speed for correctness. Keep the code inside it as short as possible.
+- Use a lock only when a shared resource can be changed across an `await`. Code between two `await` points can't be interrupted, so a plain `shared_resource += 1` with no `await` inside is already safe in asyncio.
+- Unlike `threading.Lock`, `asyncio.Lock` is not thread-safe and must be used from a single event loop.
