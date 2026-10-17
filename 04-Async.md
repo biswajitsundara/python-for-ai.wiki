@@ -252,4 +252,65 @@ Total time: 2.00s
 - Each task takes 2 seconds, but they overlap, so the total is about 2 seconds instead of 6.
 - `await task1` only waits for the result. The task was already running.
 
+<br><br>
+## 5. Gather
 
+Instead of creating tasks manually, we can use `asyncio.gather()` to run several coroutines concurrently and collect their results.
+
+- `gather` wraps each coroutine in a task and starts them all together.
+- It waits until every one has finished.
+- It returns the results as a **list, in the same order as the inputs**, regardless of which finished first.
+
+```python
+import asyncio
+import time
+
+
+# Coroutine that simulates a time-consuming task
+async def fetch_data(id, delay):
+    print(f"Fetching data for ID: {id}")
+    await asyncio.sleep(delay)  # Simulate a network request with a delay
+    return {"id": id, "data": f"data from coroutine {id}"}
+
+
+async def main():
+    start = time.perf_counter()
+
+    # Run coroutines concurrently and gather their results
+    results = await asyncio.gather(
+        fetch_data(1, 2),
+        fetch_data(2, 2),
+        fetch_data(3, 2),
+    )
+
+    for result in results:
+        print(result)
+
+    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+
+# Run the main coroutine
+asyncio.run(main())
+```
+
+#### Output
+
+```text
+Fetching data for ID: 1
+Fetching data for ID: 2
+Fetching data for ID: 3
+{'id': 1, 'data': 'data from coroutine 1'}
+{'id': 2, 'data': 'data from coroutine 2'}
+{'id': 3, 'data': 'data from coroutine 3'}
+Total time: 2.00s
+```
+
+#### Explanation
+
+- All three "Fetching data" lines print immediately, so the coroutines started together.
+- Each takes 2 seconds, but they overlap, so the total is about 2 seconds instead of 6.
+- `gather` does the same work as `create_task` plus `await` for each task, with less code.
+
+
+
+> Note: by default, if one coroutine raises an exception, `gather` raises it immediately, but the other coroutines are **not cancelled** and keep running in the background. Use `return_exceptions=True` to collect errors as results, or `asyncio.TaskGroup` (Python 3.11+) for safer cancellation.
