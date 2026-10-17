@@ -1,22 +1,31 @@
-Async in Python lets a single threaded program handle many tasks concurrently, without waiting for slow operations to finish.
-* An `async` function can pause at an `await` while it waits for a result, such as a network response.
-* While it is paused, the event loop runs other tasks, so the program never freezes.
-* Normal code runs line by line and blocks on every slow call. Async code overlaps the waiting time.
-* It is best for `I/O-bound` work: calling APIs and LLMs, querying databases, reading files, and streaming data.
-* It does not speed up CPU-bound work such as heavy computation. Use multiprocessing for that.
+Async programming lets a single-threaded Python program handle many tasks concurrently, without waiting for slow operations to finish.
+
+- An `async` function can **pause** at an `await` while it waits for a result, such as a network response.
+- While it is paused, the **event loop** runs other tasks, so the program never freezes.
+- Normal code runs line by line and **blocks** on every slow call. Async code overlaps the waiting time.
+- It is best for **I/O-bound** work: calling APIs and LLMs, querying databases, reading files and streaming data.
+- It does not speed up **CPU-bound** work such as heavy computation. Use `multiprocessing` for that.
 
 ```python
 import asyncio
 
+
 async def fetch_data():
-    print(f"Fetching data...")
-    await asyncio.sleep(3)  # Simulate a network request
-    print(f"Data fetched!")
-    return f"Data"
+    print("Fetching data...")
+    await asyncio.sleep(3)  # Simulate a network request (non-blocking)
+    print("Data fetched!")
+    return "Data"
 
-asyncio.run(fetch_data())
+
+result = asyncio.run(fetch_data())  # Starts the event loop and runs the coroutine
+print(result)
 ```
+- `async def` defines a coroutine, a function that can pause.
+- `await asyncio.sleep(3)` pauses it for 3 seconds without blocking the event loop.
+- `asyncio.run()` starts the event loop and runs the coroutine until it finishes.
+- With only one task, async gives no speed-up. The benefit appears when several tasks overlap, as the next sections show.
 
+<br><br>
 ## 1. Coroutine
 
 A coroutine is a function that can pause in the middle and resume later. In Python, you create one by writing `async def`.
@@ -69,6 +78,7 @@ Hello ...
 | `asyncio.run(main())` | Runs the coroutine on the event loop |
 
 
+<br><br>
 ## 2. Await
 
 The `await` keyword runs a coroutine, waits for it to finish, and gives back its result.
@@ -124,6 +134,8 @@ Result: {'data': 'Sample data'}
 
 > Note: `await` on its own does not run tasks concurrently. To overlap multiple coroutines, use `asyncio.create_task()` or `asyncio.gather()`.
 
+
+<br><br>
 ## 3. Multiple Awaits
 
 What happens when we `await` multiple coroutines one after another?
@@ -181,4 +193,63 @@ Total time: 4.00s
 - The output shows ID 1 fully finishes before ID 2 even starts.
 - Creating both coroutine objects up front doesn't help. A coroutine only runs when it is awaited.
 - Awaiting coroutines one by one is the same as running them sequentially, just like normal synchronous code.
+
+<br><br>
+## 4. Tasks
+
+A **task** wraps a coroutine and schedules it to run on the event loop right away, in the background.
+
+- `asyncio.create_task()` starts the coroutine immediately. It does not wait for an `await`.
+- While one task is waiting (for example in `asyncio.sleep`), the event loop runs the others.
+- Tasks run **concurrently**, not in parallel: they share one thread and overlap their waiting time.
+- This improves efficiency for I/O-bound work, because the total time is roughly the longest task, not the sum.
+
+```python
+import asyncio
+import time
+
+
+# Coroutine that simulates a time-consuming task
+async def fetch_data(id, delay):
+    print(f"Fetching data for ID: {id}")
+    await asyncio.sleep(delay)  # Simulate a network request with a delay
+    return {"id": id, "data": f"data from coroutine {id}"}
+
+
+async def main():
+    start = time.perf_counter()
+
+    # Each task starts running in the background immediately
+    task1 = asyncio.create_task(fetch_data(1, 2))
+    task2 = asyncio.create_task(fetch_data(2, 2))
+    task3 = asyncio.create_task(fetch_data(3, 2))
+
+    # All three are already running, so these awaits overlap
+    result1 = await task1
+    result2 = await task2
+    result3 = await task3
+
+    print(result1, result2, result3)
+    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+
+asyncio.run(main())
+```
+
+#### Output
+
+```text
+Fetching data for ID: 1
+Fetching data for ID: 2
+Fetching data for ID: 3
+{'id': 1, 'data': 'data from coroutine 1'} {'id': 2, 'data': 'data from coroutine 2'} {'id': 3, 'data': 'data from coroutine 3'}
+Total time: 2.00s
+```
+
+#### Explanation
+
+- All three "Fetching data" lines print right away, before any result is ready. This shows the tasks started together.
+- Each task takes 2 seconds, but they overlap, so the total is about 2 seconds instead of 6.
+- `await task1` only waits for the result. The task was already running.
+
 
