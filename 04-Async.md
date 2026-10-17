@@ -123,3 +123,62 @@ Result: {'data': 'Sample data'}
 | `await fetch_data(3)` | Runs the coroutine and waits for the result |
 
 > Note: `await` on its own does not run tasks concurrently. To overlap multiple coroutines, use `asyncio.create_task()` or `asyncio.gather()`.
+
+## 3. Multiple Awaits
+
+What happens when we `await` multiple coroutines one after another?
+
+- Each `await` waits for its coroutine to finish before the next line runs.
+- So `coro2` starts only after `coro1` has completed.
+- There is no performance benefit: the total time is the sum of both delays (about 4 seconds here).
+
+```python
+import asyncio
+import time
+
+
+# Coroutine that simulates a time-consuming task
+async def fetch_data(delay, id):
+    print(f"Fetching data for ID: {id}")
+    await asyncio.sleep(delay)  # Simulate a network request with a delay
+    print(f"Data fetched for ID: {id}")
+    return {"id": id, "data": "Sample data"}
+
+
+# Main coroutine that awaits two coroutines one after another
+async def main():
+    start = time.perf_counter()
+
+    coro1 = fetch_data(2, 1)  # Coroutine objects, nothing runs yet
+    coro2 = fetch_data(2, 2)
+
+    result1 = await coro1  # Runs and waits (2s)
+    print(f"Result 1: {result1}")
+
+    result2 = await coro2  # Starts only after coro1 is done (another 2s)
+    print(f"Result 2: {result2}")
+
+    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+
+asyncio.run(main())
+```
+
+#### Output
+
+```text
+Fetching data for ID: 1
+Data fetched for ID: 1
+Result 1: {'id': 1, 'data': 'Sample data'}
+Fetching data for ID: 2
+Data fetched for ID: 2
+Result 2: {'id': 2, 'data': 'Sample data'}
+Total time: 4.00s
+```
+
+#### Explanation
+
+- The output shows ID 1 fully finishes before ID 2 even starts.
+- Creating both coroutine objects up front doesn't help. A coroutine only runs when it is awaited.
+- Awaiting coroutines one by one is the same as running them sequentially, just like normal synchronous code.
+
