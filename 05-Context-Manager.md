@@ -2,7 +2,7 @@ A context manager in Python is an object that sets up a resource before a block 
 - and automatically cleans it up afterward, even if an error occurs. 
 - You use it with the `with` statement.
 
-### Classic Example of Files:
+## Classic Example of Files:
 ```python
 with open("data.txt") as f:
     content = f.read()
@@ -74,3 +74,8 @@ with open("in.txt") as src, open("out.txt", "w") as dst:
     dst.write(src.read())
 ```
 The main benefit is reliable cleanup: you don’t have to remember to release resources, and the code stays shorter and safer.
+
+
+## Reference
+- https://www.youtube.com/watch?v=LffQVBq3P9o
+- https://www.youtube.com/watch?v=HKlCLxEpLf8
