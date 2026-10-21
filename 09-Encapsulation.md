@@ -65,7 +65,7 @@ print(a._Account__audit())   # audit log written (mangled name still reachable)
 print(a.__audit())           # AttributeError: no attribute '__audit'
 ```
 
-## 2. Why mangling exists
+## 3. Why mangling exists
 
 ### Subclass collision example
 * Without mangling, Child would silently overwrite Base’s attribute.
@@ -81,7 +81,7 @@ class Child(Base):
         self.__token = "child"    # _Child__token (separate attribute, no overwrite)
 ```
 
-### 3. Mangling for Methods
+### Mangling for Methods
 
 - Protecting Internals from Overrides
 - This is the real use case. A public method relies on a helper, and a subclass accidentally defines a method with the same name
@@ -197,3 +197,9 @@ r = Report([1, 2, 3])
 print(r.summary)   # Computing... 6
 print(r.summary)   # 6  (cached, no recomputation)
 ```
+
+## 6. Takeaways
+* Python has no true `private` or `protected`. Access control is by convention, not enforcement.
+* `_name` is loosely similar to Java/TypeScript protected: intended for the class and its subclasses, but fully accessible from outside. Avoid touching it externally.
+* `__name` is loosely similar to private, but only in effect: Python renames it to `_ClassName__name`, so `obj.__nam`e fails while `obj._ClassName__name` still works. It is not hidden.
+* Use `_name` by default. Use `__name` only to prevent name collisions in subclasses, never as a security boundary.
