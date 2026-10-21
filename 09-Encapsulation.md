@@ -19,7 +19,55 @@ __name | Name-mangled to _ClassName__name | Renamed, not hidden
 * `a.__pin` fails because the attribute was never stored under that name. The rewrite happens at compile time, so the real name is `_Account__pin`.
 
 
-### Why mangling exists (subclass collision example):
+## 2. Private Methods
+- Python has no `private` keyword. Methods follow the same two conventions as attributes 
+* `_method` for internal use, `__method` for name-mangled.
+
+### Single Underscore: Internal Helper (the default choice)
+* Use `_method` for helpers that support the public API but shouldn’t be called from outside. 
+* Subclasses can still use or override them.
+```python
+class Account:
+    def __init__(self, balance):
+        self._balance = balance
+
+    def withdraw(self, amount):          # Public API
+        self._validate(amount)
+        self._balance -= amount
+        return self._balance
+
+    def _validate(self, amount):         # Internal helper
+        if amount <= 0:
+            raise ValueError("Amount must be positive")
+        if amount > self._balance:
+            raise ValueError("Insufficient funds")
+
+
+a = Account(100)
+print(a.withdraw(30))    # 70
+print(a._validate(10))   # None (works, but you're calling internals)
+```
+
+### Double Underscore: Name-Mangled Method
+`__method` is rewritten to `_ClassName__method`, so it is hard to call from outside and will not be overridden by a subclass method of the same name.
+```python
+class Account:
+    def __audit(self):                   # Stored as _Account__audit
+        return "audit log written"
+
+    def close(self):
+        return self.__audit()            # Resolves to self._Account__audit()
+
+
+a = Account()
+print(a.close())             # audit log written
+print(a._Account__audit())   # audit log written (mangled name still reachable)
+print(a.__audit())           # AttributeError: no attribute '__audit'
+```
+
+## 2. Why mangling exists
+
+### Subclass collision example
 * Without mangling, Child would silently overwrite Base’s attribute.
 * Key insight: double underscore is not a security feature. For API discipline, use _single plus properties.
 ```python
@@ -33,7 +81,47 @@ class Child(Base):
         self.__token = "child"    # _Child__token (separate attribute, no overwrite)
 ```
 
-## 2. Properties: Controlled Access
+### 3. Mangling for Methods
+
+- Protecting Internals from Overrides
+- This is the real use case. A public method relies on a helper, and a subclass accidentally defines a method with the same name
+
+```python
+class Base:
+    def run(self):
+        return self._step()          # Single underscore: overridable
+
+    def _step(self):
+        return "base step"
+
+
+class Child(Base):
+    def _step(self):                 # Accidentally (or deliberately) overrides
+        return "child step"
+
+
+print(Child().run())    # child step  (Base.run() is now affected)
+```
+With mangling, the base class keeps calling its own helper:
+```python
+class Base:
+    def run(self):
+        return self.__step()         # Always resolves to _Base__step
+
+    def __step(self):
+        return "base step"
+
+
+class Child(Base):
+    def __step(self):                # Becomes _Child__step, a separate method
+        return "child step"
+
+
+print(Child().run())    # base step  (Base.run() is unaffected)
+```
+
+
+## 4. Properties: Controlled Access
 A property lets a method be accessed like an attribute `obj.salary` instead of obj.salary()` 
 - so you can add validation or computation without changing calling code.
 - Defined with `@property (getter)` and `@<name>.setter`.
@@ -87,3 +175,25 @@ def salary(self, value):
     self.salary = value    # RecursionError: calls the setter again
 ```
 
+
+## 5. Caching Property
+- We can cache expensive computations
+- For costly, unchanging derived values, use `functools.cached_property`
+- It computes once per instance, then stores the result.
+```python
+from functools import cached_property
+
+class Report:
+    def __init__(self, data):
+        self.data = data
+
+    @cached_property
+    def summary(self):
+        print("Computing...")
+        return sum(self.data)
+
+
+r = Report([1, 2, 3])
+print(r.summary)   # Computing... 6
+print(r.summary)   # 6  (cached, no recomputation)
+```
