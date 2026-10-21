@@ -74,7 +74,7 @@ emp.annual_salary = 1       # AttributeError: no setter defined
 ```
 
 ### Advantages:
-Validation: reject bad state at assignment.
+* Validation: reject bad state at assignment.
 * Computed attributes: derive values on access so they never go stale.
 * Read-only attributes: define a getter with no setter.
 * Backward compatibility: emp.salary worked as a plain attribute before validation was added, and still works.
