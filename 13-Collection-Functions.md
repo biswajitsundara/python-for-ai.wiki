@@ -45,3 +45,58 @@ print(even_numbers)
 # Output: [2, 4, 6]
 ```
 
+## 3. Comprehension
+List comprehension offers a shorter syntax when you want to create a new list based on the values of an existing list.
+E.g : Based on a list of fruits, you want a new list, containing only the fruits with the letter "a" in the name.
+```python
+fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
+
+newlist = [x for x in fruits if "a" in x]
+
+print(newlist)
+```
+Some other examples
+```python
+# condition
+newlist = [x for x in fruits if x != "apple"]
+
+# iteratables (this will print 1 to 9)
+newlist = [x for x in range(10)]
+
+# Transform the values in the list (['APPLE', 'BANANA', 'CHERRY', 'KIWI', 'MANGO'])
+newlist = [x.upper() for x in fruits]
+```
+
+## 4. Sorted
+The `sorted()` function returns a sorted list of the specified iterable object.
+* You can specify ascending or descending order. 
+* Strings are sorted alphabetically, and numbers are sorted numerically.
+```python
+a = (1, 11, 2)
+x = sorted(a)
+print(x)
+```
+Some more examples
+```python
+# The output [False, True, 1]
+print(sorted([True, False, 1])) 
+
+# This will arrange in descending order
+a = ("h", "b", "a", "c", "f", "d", "e", "g")
+print(sorted(a, reverse=True))
+
+# Sort using the key parameter, this will print ['Jane', 'Sally', 'Jenifer']
+a = ("Jenifer", "Sally", "Jane")
+x = sorted(a, key=len)
+print(x)
+
+
+# Sort using function as the key
+# Here it will multiply the numbers by 2 and then do the sorting
+def myfunc(n):
+  return n*2
+
+a = (5, 3, 1, 11, 2, 12, 17)
+x = sorted(a, key=myfunc)
+print(x)
+```
