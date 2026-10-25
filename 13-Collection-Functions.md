@@ -133,3 +133,25 @@ names, scores = zip(*pairs)
 print(names)   # Output: ('Alice', 'Bob', 'Charlie')
 print(scores)  # Output: (85, 92, 78)
 ```
+## 7. Any
+The any() function in Python returns True if at least one element in an iterable is truthy. If the iterable is empty or all elements are falsy, it returns False
+```python
+nums = [2, 4, 6, 7]
+print(any(x > 6 for x in nums))       # True  (at least one matches)
+
+# Contains a mix of true and false values
+print(any([False, 0, "Hello", None]))  # Returns True ("Hello" is truthy)
+
+# All values are falsy
+print(any([False, 0, "", None]))        # Returns False
+```
+
+## 8. All
+* The `all()` function in Python is a built-in function that returns True if all elements in an iterable are truthy (or if the iterable is empty). If even one element evaluates to False (falsy), it immediately returns False
+```python
+numbers = [10, 20, 30, 40]
+
+# Check if every number is greater than 5
+result = all(x > 5 for x in numbers)
+print(result)  # Output: True
+```
