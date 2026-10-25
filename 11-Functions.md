@@ -136,7 +136,58 @@ def add_item(item, items=None):
     return items
 ```
 
-## 11. Best Practices
+## 11. Higher-Order Functions
+A higher-order function is a function that does at least one of these:
+
+* Takes one or more functions as arguments
+* Returns a function as its result
+
+This works because functions in Python are first-class objects: they can be assigned to variables, passed around, and returned like any other value.
+
+### 11.1 Functions That Take Functions
+```python
+def apply(func, value):
+    return func(value)
+
+print(apply(str.upper, "hello"))   # HELLO
+print(apply(len, "hello"))         # 5
+print(apply(lambda x: x * 2, 4))   # 8
+```
+
+### 11.2 Functions That Return Functions
+```python
+def make_multiplier(n):
+    def multiplier(x):
+        return x * n
+    return multiplier
+
+double = make_multiplier(2)
+triple = make_multiplier(3)
+
+print(double(5))  # 10
+print(triple(5))  # 15
+```
+The inner function “remembers” n from the enclosing scope. This is called a closure.
+
+### 11.3 Simple Example
+```python
+def math_operation(a,b, operation):
+    return operation(a,b)
+
+def add(a,b):
+    return a + b
+
+def subtract(a,b):
+    return a - b
+
+result1 = math_operation(4, 3, add)
+result2 = math_operation(4, 3, subtract)
+print(result1)  # Output: 7
+print(result2)  # Output: 1
+```
+There are built in higher order functions like map, filter etc
+
+## 12. Best Practices
 * Give functions a single, clear purpose and a descriptive name
 * Keep them short enough to understand at a glance
 * Prefer returning values over printing or modifying global state
