@@ -100,3 +100,36 @@ a = (5, 3, 1, 11, 2, 12, 17)
 x = sorted(a, key=myfunc)
 print(x)
 ```
+## 5. Enumerate
+* The `enumerate()` function in Python is a built-in tool that allows you to loop through an iterable (like a list, tuple, or string) while automatically keeping track of the index (position) of each item.
+* Instead of manually creating and incrementing a counter variable inside your loop, enumerate() gives you a counter out-of-the-box. 
+* It packages the current index and the current item together into a tuple (index, item) on every iteration
+```python
+fruits = ['apple', 'banana', 'cherry']
+
+for index, fruit in enumerate(fruits):
+    print(f"Index {index}: {fruit}")
+```
+## 6. Zip
+* The zip() function in Python is a built-in utility used to combine elements from multiple iterables (like lists, tuples, or strings) into a single iterator of tuples. 
+* It pairs elements based on their positional index—the first items are grouped together, the second items together, and so on
+```python
+names = ["Alice", "Bob", "Charlie"]
+scores = [85, 92, 78]
+
+# Combine lists
+zipped = zip(names, scores)
+
+print(list(zipped))
+# Output: [('Alice', 85), ('Bob', 92), ('Charlie', 78)]
+```
+We can unzip the data by combining zip() with the * unpack operator
+```python
+pairs = [('Alice', 85), ('Bob', 92), ('Charlie', 78)]
+
+# Unzip into two separate tuples
+names, scores = zip(*pairs)
+
+print(names)   # Output: ('Alice', 'Bob', 'Charlie')
+print(scores)  # Output: (85, 92, 78)
+```
